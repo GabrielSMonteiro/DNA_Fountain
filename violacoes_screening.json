@@ -20,7 +20,9 @@
     "violacoes_homopolimero": 26370,
     "taxa_homopolimero_percentual": 26.37,
     "violacoes_conjuntas": 8577,
-    "taxa_conjunta_percentual": 8.58
+    "taxa_conjunta_percentual": 8.58,
+    "analitico_gc_violacao_paridade_par_percentual": 24.78,
+    "analitico_rejeicao_total_paridade_par_percentual": 42.63
   },
-  "conclusao_secao_6_2": "O enquadramento com CRC-8 contrai a variância do teor GC ao longo do filamento, reduzindo as violações de GC de 34.6% para 24.8%, enquanto as violações de homopolímeros permanecem estáveis em ~26.4%. A taxa global de descarte cai de 49.8% para 42.60%."
+  "conclusao_secao_6_2": "Como o polinômio CRC-8 0x07 (x^8 + x^2 + x + 1) é divisível por (x + 1), toda palavra-código enquadrada de 56 bits tem paridade total par. No mapeamento 00->A, 01->C, 10->G, 11->T, a paridade da contagem GC coincide com a paridade de bits, restringindo 100% dos 28-meros a contagens GC pares. Como a janela [40%, 60%] de 28 bases contém 3 inteiros pares (12, 14, 16) e apenas 2 ímpares (13, 15), esse alinhamento discreto de paridade reduz as violações de GC de 34.6% (analítico 34.49%) para 24.8% (analítico par 24.78%), e a rejeição global de 49.8% para 42.60% (analítico par 42.63%)."
 }

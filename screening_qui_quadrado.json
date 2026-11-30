@@ -27,7 +27,6 @@
   "referencia_analitica_28meros_uniformes": {
     "p_rejeicao_analitica_exata": 49.7668,
     "p_aceitacao_analitica_exata": 50.2332,
-    "explicacao_enquadramento": "A máscara 0x1B1B aplicada a sementes de 16 bits produz cabeçalhos com teor GC de exatamente 50% e homopolímero máximo de 1 base nas sementes baixas (ACGTACGT), reduzindo a taxa de descarte dos candidatos enquadrados em relação ao limite estocástico puro de 49,77%."
   },
   "estresse_scrambler_baixa_entropia": {
     "amostras": 1000,

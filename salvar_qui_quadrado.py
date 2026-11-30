@@ -205,7 +205,7 @@ def calcular_qui_quadrado():
         "referencia_analitica_28meros_uniformes": {
             "p_rejeicao_analitica_exata": round(p_teorico_rejeitado * 100.0, 4),
             "p_aceitacao_analitica_exata": round(p_teorico_aceito * 100.0, 4),
-            "explicacao_enquadramento": "A máscara 0x1B1B aplicada a sementes de 16 bits produz cabeçalhos com teor GC de exatamente 50% e homopolímero máximo de 1 base nas sementes baixas (ACGTACGT), reduzindo a taxa de descarte dos candidatos enquadrados em relação ao limite estocástico puro de 49,77%."
+            "explicacao_enquadramento": "Como o polinômio CRC-8 0x07 (x^8 + x^2 + x + 1) é divisível por (x + 1), toda palavra-código enquadrada tem paridade total par; sob o mapeamento 00->A, 01->C, 10->G, 11->T, isso força contagens GC pares em 100% dos 28-meros. Como a janela [40%, 60%] contém 3 inteiros pares (12, 14, 16) contra 2 ímpares (13, 15), a rejeição cai do limite irrestrito de 49,77% para 42,63% (42,60% observado). A máscara 0x1B1B atua especificamente nas sementes sequenciais baixas, evitando homopolímeros iniciais."
         },
         "estresse_scrambler_baixa_entropia": {
             "amostras": N_TESTE_SCRAMBLE,

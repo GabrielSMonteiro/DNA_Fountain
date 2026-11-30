@@ -2,27 +2,26 @@
 \chapter{Future Work}
 \label{chap:future_work}
 
-The following extensions address limitations identified in the present simulator and suggest directions for further research:
+Several natural extensions build directly on the limitations identified in this simulator and open clear paths for follow-up research.
 
-\begin{enumerate}
-    \item \textbf{Noisy channel modeling with indels and substitutions.}
-    The current simulator models transmission through an idealized Binary Erasure Channel (BEC), where oligonucleotides arrive intact or are erased completely. In physical DNA storage, chemical synthesis, molecular decay and sequencing technologies (such as Oxford Nanopore and Pacific Biosciences) introduce nucleotide substitutions and insertions/deletions (indels). Extending the channel model to incorporate indel noise and exploring synchronization mechanisms such as Levenshtein distance alignment or HEDGES codes~\cite{press2020} would allow evaluating pipeline resilience when insertions and deletions alter nucleotide alignment and effective sequence length.
+\section{Noisy Channel Modeling and Inner Error Correction}
 
-    \item \textbf{Integration of concatenated inner error-correcting codes.}
-    In this work, error handling is confined to packet-level erasures. Physical implementations such as \citeonline{erlich2017} couple an inner byte-level block code to resolve intra-strand substitutions before droplets reach the fountain decoder. Integrating an inner Reed--Solomon code (e.g., 2 parity bytes per oligo) would align the architecture with full wet-lab specifications and enable intra-strand error detection and correction of nucleotide-level substitutions.
+The current simulator models transmission through an idealized Packet Erasure Channel (PEC), where oligonucleotides arrive intact or are erased completely. In physical DNA storage, chemical synthesis, molecular decay and sequencing platforms such as Oxford Nanopore and Pacific Biosciences also introduce nucleotide substitutions, insertions and deletions (indels). Extending the channel module to simulate indel noise and pairing it with synchronization mechanisms such as Levenshtein alignment or HEDGES codes~\cite{press2020} would allow evaluating pipeline resilience when insertions and deletions alter sequence alignment and strand length.
 
-    \item \textbf{Investigation of pre-coded and systematic distributions.}
-    Peeling decoder failures in small block regimes ($K \le 64$) were shown to stem primarily from cyclic stopping sets ($98.7\%$ of failures for $K=16$). Investigating pre-coded fountain families such as Raptor codes and Batched Sparse (BATS) codes or exploring systematic variants where the first $K$ droplets correspond to uncoded blocks, could mitigate stopping set stagnation and reduce required overhead in finite-length applications.
+In parallel, error handling in this prototype is restricted to packet-level erasures and non-correcting CRC-8 detection. Wet-lab implementations such as \citeonline{erlich2017} place a byte-level inner block code inside each oligonucleotide to resolve intra-strand substitutions before droplets reach the fountain decoder. Adding an inner Reed-Solomon code (for example, 2 parity bytes per oligonucleotide) would bring the software model closer to full laboratory specifications and permit controlled experiments with nucleotide-level correction.
 
-    \item \textbf{Scalability for large-scale datasets.}
-    Current experiments focused on finite block counts ($K \le 64$) and short payloads ($L = 4$~bytes) to facilitate exhaustive factorial exploration. Scaling to megabyte- or gigabyte-scale datasets requires increasing both $K$ and $L$, alongside memory-efficient sparse graph representations and parallel decoding implementations utilizing process pools or compiled extensions.
+\section{Pre-coded Fountain Families and Large-Scale Datasets}
 
-    \item \textbf{Dedicated hardware acceleration on FPGA.}
-    While Python runtime measurements showed millisecond-scale execution for small instances, belief propagation in large-scale pipelines is bounded by sequential graph updates in interpreted runtimes. Synthesizing a dedicated peeling decoder core in VHDL or Verilog for low-cost FPGA platforms (such as the Digilent Basys 3 equipped with a Xilinx Artix-7 FPGA) would allow evaluating parallel implementations of graph updates and measuring hardware decoding throughput.
+As documented in Chapter~\ref{chap:results}, peeling failures in small block regimes ($K \le 64$) were dominated by cyclic stopping sets ($98.7\%$ of failures at $K = 16$) despite full matrix rank. Evaluating pre-coded fountain families such as Raptor codes and Batched Sparse (BATS) codes, or testing systematic variants in which the first $K$ droplets carry uncoded blocks, could mitigate stopping-set stagnation and lower the overhead needed for short messages.
 
-    \item \textbf{Autonomous and portable PRNG for hardware synthesis.}
-    Simulator reproducibility currently depends on the Python standard library's pseudorandom generator. Implementing a standalone, bit-exact PRNG, such as a Linear Feedback Shift Register (LFSR) or a PCG32/xoshiro generator, would ensure portable graph reconstruction across heterogeneous platforms and facilitate synthesis in reconfigurable logic.
+Scaling the simulator from short test instances ($K \le 64$, $L = 4$~bytes) to megabyte- or gigabyte-scale datasets requires expanding header widths to 32 bits, adopting memory-efficient sparse graph structures and replacing pure Python decoding loops with compiled extensions or parallel worker pools.
 
-    \item \textbf{Analytical modeling of framing-induced screening rejection.}
-    Empirical screening trials revealed that framing structure (seed mask and CRC-8 checksum) shifts rejection rates relative to unconstrained uniform sequences ($42.6\%$ observed vs. $49.8\%$ theoretical benchmark). Developing analytical models, for example based on Markov chain embeddings or generating functions, would provide tighter rejection-rate estimates across arbitrary strand lengths and framing protocols.
-\end{enumerate}
+\section{Hardware Acceleration on FPGA and Portable PRNGs}
+
+Although pure Python execution completed in milliseconds for $K \le 64$, iterative belief propagation on large bipartite graphs is bounded by sequential updates in interpreted runtimes. Synthesizing a dedicated peeling decoder core in VHDL or Verilog for a low-cost FPGA platform (such as a Digilent Basys~3 equipped with a Xilinx Artix-7 device) would allow evaluating parallel graph update architectures and measuring hardware decoding throughput directly against instances generated by this simulator.
+
+Because reproducibility currently relies on Python's standard \texttt{random} module, migrating to hardware or supporting long-term cross-platform archiving also calls for a standalone, bit-exact PRNG specification. Implementing an autonomous generator such as a Linear Feedback Shift Register (LFSR) or a PCG32/xoshiro engine would ensure identical bipartite graph reconstruction across Python, C/C++ and reconfigurable logic.
+
+\section{Generalized Analytical Models of Framing-Induced Screening}
+
+Section~\ref{sec:results_biological_screening} showed that for 28-mers framed with the CRC-8 polynomial \texttt{0x07} and the standard 2-bit DNA map, even-GC parity reduces rejection from $49.8\%$ to $42.6\%$ because the $[12, 16]$ acceptance window contains three even integers and only two odd ones. Extending this exact characterization into general analytical models (for example through Markov chain embeddings or generating functions) would provide closed-form rejection estimates across arbitrary strand lengths, CRC polynomials, header masks and nucleotide mappings.

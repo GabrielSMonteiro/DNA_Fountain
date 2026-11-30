@@ -2,7 +2,7 @@
 \chapter{Experimental Methodology}
 \label{chap:experimental_methodology}
 
-This chapter defines the experimental protocol used to evaluate the simulator. It details the execution environment, independent and dependent variables, controlled parameters, the five test scenarios, statistical validation methods and reproducibility measures.
+Evaluating finite-block DNA Fountain dynamics calls for a controlled factorial study capable of isolating how each coding and channel parameter affects recovery. The protocol below describes the execution environment, defines the independent, dependent and controlled variables, outlines the five test scenarios and sets out the statistical and reproducibility procedures used in Chapter~\ref{chap:results}.
 
 \section{Experimental Environment and Channel Assumptions}
 \label{sec:experimental_environment}
@@ -14,48 +14,48 @@ All experiments were run on a machine with the following hardware and software c
     \item \textbf{RAM}: 16 GB DDR4 3200 MHz.
     \item \textbf{Operating System}: Microsoft Windows 11 Home 24H2.
     \item \textbf{Runtime}: Python 3.12.7 (CPython).
-    \item \textbf{Dependencies}: Python standard library modules (\texttt{random}, \texttt{math}, \texttt{csv}, \texttt{time}, \texttt{collections} and \texttt{dataclasses}), requiring no external packages for the simulator core.
+    \item \textbf{Dependencies}: Python standard library modules (\texttt{random}, \texttt{math}, \texttt{csv}, \texttt{time}, \texttt{collections} and \texttt{dataclasses}), with no external packages needed for the simulator core.
 \end{itemize}
 
-The core simulator relies on the Python standard library. Running the automated test suite and regenerating figures require development dependencies (\texttt{pytest} and \texttt{matplotlib}), specified in the repository's development requirements file (\texttt{requirements\discretionary{-}{-}{-}dev.txt}).
+The core simulator relies on the Python standard library. Running the automated test suite and regenerating figures require development dependencies (\texttt{pytest} and \texttt{matplotlib}), specified in the repository's development requirements file (\texttt{requirements-\allowbreak dev.txt}).
 
-Consistent with the scope delimitation in Chapter~\ref{chap:introduction}, the communication channel is modeled under the following operational assumptions:
+Consistent with the scope delimitation in Chapter~\ref{chap:introduction}, the communication channel is modeled under three operational assumptions:
 \begin{enumerate}
-    \item \textbf{Packet erasure channel (BEC abstraction).} A packet erasure channel with independent Bernoulli events per oligonucleotide, utilized as an abstraction of the molecular channel. Each transmitted oligonucleotide undergoes independent and identically distributed (i.i.d.) loss with fixed probability $p_{\text{loss}} \in \{0.0, 0.10, 0.20\}$, such that the number of received droplets follows a binomial distribution $N_{\text{rx}} \sim \text{Binomial}(N_{\text{tx}}, 1 - p_{\text{loss}})$.
+    \item \textbf{Packet Erasure Channel (PEC).} A memoryless packet erasure channel with independent Bernoulli events per oligonucleotide that models whole-strand molecular dropout. Each transmitted oligonucleotide undergoes independent and identically distributed (i.i.d.) loss with fixed probability $p_{\text{loss}} \in \{0.0, 0.10, 0.20\}$, such that the number of received droplets follows a binomial distribution $N_{\text{rx}} \sim \text{Binomial}(N_{\text{tx}}, 1 - p_{\text{loss}})$.
     \item \textbf{Integrity of surviving packets.} Oligonucleotides surviving channel transmission reach the decoder with perfect logical integrity, free from point substitutions, insertions or deletions.
-    \item \textbf{Pre-transmission screening rejection with deterministic replacement.} DNA sequences violating physicochemical synthesis constraints (GC content window or homopolymer limit) are rejected at the source by the encoder. Rejected candidates are immediately replaced by newly generated candidates using incremental sequential seeds until meeting the quota of $N_{\text{tx}}$ approved, transmitted sequences. This deterministic candidate screening must not be conflated with stochastic transmission channel erasures.
+    \item \textbf{Pre-transmission screening rejection with deterministic replacement.} DNA sequences violating physicochemical synthesis constraints (GC content window or homopolymer limit) are rejected at the source by the encoder. Rejected candidates are immediately replaced by newly generated candidates using incremental sequential seeds until meeting the quota of $N_{\text{tx}}$ approved, transmitted sequences. This pre-transmission filtering is a deterministic encoder step, separate from stochastic channel losses.
 \end{enumerate}
 
 \section{Independent Variables}
 \label{sec:independent_variables}
 
-Independent variables comprise the pipeline parameters systematically varied across the factorial experimental grid to evaluate their impact on system performance and resilience. Crossing these factors produces a factorial grid of $3 \times 4 \times 2 \times 3 \times 3 = 216$ parameter combinations:
+Independent variables are the pipeline parameters varied across the factorial experimental grid to evaluate their impact on performance and resilience. Crossing these factors produces a factorial grid of $3 \times 4 \times 2 \times 3 \times 3 = 216$ parameter combinations:
 
 \begin{itemize}
-    \item \textbf{Source block count ($K$).} Determines the number of segments into which the message is partitioned. Evaluated levels: $K \in \{16, 32, 64\}$ (3 levels), representing short finite block regimes to assess practical boundaries of the peeling decoder.
+    \item \textbf{Source block count ($K$).} Determines the number of segments into which the message is partitioned. Evaluated levels: $K \in \{16, 32, 64\}$ (3 levels), chosen to cover short finite block regimes and test practical limits of the peeling decoder.
 
-    \item \textbf{RSD parameter $c$.} Multiplicative scaling constant governing $R$ in the Robust Soliton Distribution. Evaluated levels: $c \in \{0.1, 0.3, 0.5, 0.8\}$ (4 levels). The grid assesses the classical RSD across theoretically valid configurations and the operational extension clamping $m$ to 1 in boundary cases ($m_{\text{raw}} < 1$), as detailed in Section~\ref{sec:robust_soliton_distribution}.
+    \item \textbf{RSD parameter $c$.} Multiplicative scaling constant controlling $R$ in the Robust Soliton Distribution. Evaluated levels: $c \in \{0.1, 0.3, 0.5, 0.8\}$ (4 levels). The grid assesses the classical RSD across theoretically valid configurations and the operational extension clamping $m$ to 1 in boundary cases ($m_{\text{raw}} < 1$), as detailed in Section~\ref{sec:robust_soliton_distribution}.
 
-    \item \textbf{RSD parameter $\delta$.} Asymptotic failure probability bound governing distribution tail behavior. Evaluated levels: $\delta \in \{0.01, 0.10\}$ (2 levels), capturing tight ($1\%$) and moderate ($10\%$) theoretical failure bounds.
+    \item \textbf{RSD parameter $\delta$.} Asymptotic failure probability bound shaping distribution tail behavior. Evaluated levels: $\delta \in \{0.01, 0.10\}$ (2 levels), which represent tight ($1\%$) and moderate ($10\%$) theoretical failure bounds.
 
-    \item \textbf{Relative overhead ($\epsilon$).} Redundancy fraction injected beyond $K$, defined as $\epsilon = (N - K) / K$, where $N$ denotes the count of screened, transmitted oligonucleotides ($N = N_{\text{tx}}$). Evaluated levels: $\epsilon \in \{0.25, 0.50, 1.00\}$ (3 levels), corresponding to $25\%$, $50\%$ and $100\%$ additional packets.
+    \item \textbf{Relative overhead ($\epsilon$).} Redundancy fraction injected beyond $K$, defined as $\epsilon = (N - K) / K$, where $N$ denotes the count of screened, transmitted oligonucleotides ($N = N_{\text{tx}}$). Evaluated levels: $\epsilon \in \{0.25, 0.50, 1.00\}$ (3 levels), equivalent to $25\%$, $50\%$ and $100\%$ additional packets.
 
-    \item \textbf{Channel erasure probability ($p_{\text{loss}}$).} Packet erasure probability in the i.i.d. channel. Evaluated levels: $p_{\text{loss}} \in \{0.0, 0.10, 0.20\}$ (3 levels), spanning lossless transmission up to a 20\% erasure rate per transmitted oligonucleotide.
+    \item \textbf{Channel erasure probability ($p_{\text{loss}}$).} Packet erasure probability in the i.i.d. channel. Evaluated levels: $p_{\text{loss}} \in \{0.0, 0.10, 0.20\}$ (3 levels), from lossless transmission up to a 20\% erasure rate per transmitted oligonucleotide.
 \end{itemize}
 
 \section{Dependent Variables}
 \label{sec:dependent_variables}
 
-Dependent variables correspond to output metrics collected by the simulator on each execution run. These metrics quantify pipeline performance and computational cost across configurations:
+Dependent variables correspond to output metrics collected by the simulator on each execution run to measure pipeline performance and computational cost across configurations:
 
 \begin{itemize}
     \item \textbf{Decoding success rate ($P_{\text{succ}}$).} Proportion of trials in which all $K$ source blocks were successfully recovered by the peeling decoder, expressed as a percentage between $0\%$ and $100\%$. In archival storage, where partial file reconstruction is generally unserviceable without an outer error-correcting layer, complete decoding success is the primary figure of merit.
 
-    \item \textbf{Screening rejection rate ($R_{\text{screen}}$).} Proportion of candidate droplets rejected by the biological screening module prior to transmission, quantifying the overhead penalty imposed by GC and homopolymer constraints on framed candidates.
+    \item \textbf{Screening rejection rate ($R_{\text{screen}}$).} Proportion of candidate droplets rejected by the biological screening module prior to transmission, which measures the candidate overhead imposed by GC and homopolymer constraints on framed oligos.
 
-    \item \textbf{Effective received overhead ($\epsilon_{\text{rx}}$).} Relative overhead reaching the decoder after biological screening and channel erasures, $\epsilon_{\text{rx}} = (N_{\text{rx}} - K)/K$, formalizing the effective redundancy volume available for decoding.
+    \item \textbf{Effective received overhead ($\epsilon_{\text{rx}}$).} Relative overhead reaching the decoder after biological screening and channel erasures, $\epsilon_{\text{rx}} = (N_{\text{rx}} - K)/K$, which expresses the actual redundancy available for decoding.
 
-    \item \textbf{Peeling propagation XOR operations.} Cumulative count of bitwise exclusive-OR operations executed between blocks during neighbor updates, providing a platform-agnostic metric of decoder algorithmic effort.
+    \item \textbf{Peeling propagation XOR operations.} Cumulative count of bitwise exclusive-OR operations executed between blocks during neighbor updates, used as a platform-agnostic measure of decoder algorithmic effort.
 
     \item \textbf{Operational ripple queue size.} Monitored length of the processable droplet queue across decoding iterations. The maximum value ($Q_{\max}$) captures the peak number of simultaneous degree-1 droplets, while the minimum value ($Q_{\min}$) reflects the operational guard condition during the active loop (\texttt{while ripple:}), where $Q_{\min} = 1$ by definition.
 
@@ -68,17 +68,17 @@ Dependent variables correspond to output metrics collected by the simulator on e
 To maintain internal experimental validity, the following parameters remained fixed across all trials in the 216-combination factorial grid:
 
 \begin{itemize}
-    \item \textbf{Block length ($L$).} Fixed at $L = 4$ bytes (32 payload bits, producing 16 payload nucleotides per droplet), maintaining uniform short oligonucleotides across the grid.
+    \item \textbf{Block length ($L$).} Fixed at $L = 4$ bytes (32 payload bits, or 16 payload nucleotides per droplet) so all oligonucleotides share the same short frame size across the grid.
 
     \item \textbf{Biological screening.} Active with GC acceptability window $[40\%, 60\%]$ and maximum homopolymer run length $H_{\max} = 3$ consecutive identical bases.
 
-    \item \textbf{Synthetic payload.} Source blocks generated as pseudorandom byte streams governed by the child seed \texttt{child\_seed\_payload} derived from the experiment master key (see Section~\ref{sec:reproducibility}), ensuring reproducibility without external file dependencies.
+    \item \textbf{Synthetic payload.} Source blocks generated as pseudorandom byte streams seeded by \texttt{child\_seed\_payload} from the experiment master key (see Section~\ref{sec:reproducibility}) for reproducibility without external file dependencies.
 
     \item \textbf{Nucleotide mapping.} Direct 2-bit-per-base mapping ($00 \to A$, $01 \to C$, $10 \to G$, $11 \to T$), as described in Section~\ref{sec:digital_to_dna_encoding}.
 
     \item \textbf{Seed header.} Encoded in 16 bits (2 bytes) obfuscated by static XOR mask \texttt{0x1B1B}.
 
-    \item \textbf{Padding policy.} Deterministic zero-byte padding (\texttt{0x00}) applied to align the final block to length $L$.
+    \item \textbf{Padding policy.} In file-based pipelines, \texttt{MessageProcessor} applies deterministic pseudorandom padding by default (\texttt{padding\_aleatorio = True}, \texttt{padding\_seed = 7777}) or null-byte zero-padding (\texttt{0x00}) when disabled; in the factorial grid, synthetic streams are generated as exact $K \times L$-byte blocks, so no padding is needed.
 
     \item \textbf{CRC-8 checksum.} Active by default with generator polynomial \texttt{0x07} ($x^8 + x^2 + x + 1$) for strand integrity verification.
 
@@ -121,8 +121,8 @@ Table~\ref{tab:parametros_experimentais} consolidates independent, dependent and
             & Pseudorandom scrambler & Active (deterministic XOR combination) \\
             & Digital $\to$ DNA mapping & Direct $2$ bits/base (fixed) \\
             & Seed header & $16$ bits (2 bytes), mask \texttt{0x1B1B} \\
-            & Padding policy & Deterministic zero-padding (\texttt{0x00}) \\
-            & Binary payload & Pseudorandom synthetic stream governed by seed \\
+            & Padding policy & Configurable deterministic (exact $K \times L$ in grid) \\
+            & Binary payload & Pseudorandom synthetic stream controlled by seed \\
             & CRC-8 checksum & Active with polynomial \texttt{0x07} \\
             & Repetitions per factorial point & $n = 1{,}000$ independent trials \\
         \bottomrule
@@ -138,29 +138,29 @@ Five experimental scenarios were designed to investigate, in an isolated and pro
 
 \subsection{Experiment 1: Baseline Reference Condition Validation}
 
-The initial scenario evaluates the probabilistic behavior of the pipeline under reference operational conditions, featuring an ideal channel ($p_{\text{loss}} = 0$) and elevated overhead ($\epsilon = 1.00$). Unlike deterministic unit tests (which employ canonical graphs with guaranteed solutions), degree sampling under the RSD is stochastic. Under reference conditions, this scenario examines whether overhead is sufficient to sustain ripple activity through full reconstruction, contrasting high-recovery regimes ($K=32$ and $K=64$) with the heightened stochastic vulnerability of $K=16$.
+The initial scenario evaluates the probabilistic behavior of the pipeline under reference conditions with an ideal channel ($p_{\text{loss}} = 0$) and full overhead ($\epsilon = 1.00$). Unlike deterministic unit tests (which use canonical graphs with guaranteed solutions), degree sampling under the RSD is stochastic. This scenario tests whether $\epsilon = 1.00$ sustains ripple activity through full reconstruction and compares the high-recovery regimes ($K=32$ and $K=64$) against the higher stochastic sensitivity of $K=16$.
 
 \subsection{Experiment 2: Impact of Overhead}
 
-The second scenario investigates the relationship between relative overhead $\epsilon$ and decoding success rate. Holding parameters $\delta = 0.10$ and $p_{\text{loss}} = 0.0$ fixed, the three overhead levels ($\epsilon \in \{0.25, 0.50, 1.00\}$) are crossed with the three block counts ($K \in \{16, 32, 64\}$) and four RSD constants ($c \in \{0.1, 0.3, 0.5, 0.8\}$), totaling 36 evaluated configurations.
+The second scenario evaluates the relationship between relative overhead $\epsilon$ and decoding success rate. Holding $\delta = 0.10$ and $p_{\text{loss}} = 0.0$ fixed, the three overhead levels ($\epsilon \in \{0.25, 0.50, 1.00\}$) are crossed with the three block counts ($K \in \{16, 32, 64\}$) and four RSD constants ($c \in \{0.1, 0.3, 0.5, 0.8\}$) for a total of 36 configurations.
 
-The goal is to map the transition boundary between incomplete recovery and successful decoding, identifying the threshold where recovery rates reach operational plateaus.
+The goal is to map the transition boundary between incomplete recovery and successful decoding and to identify where recovery rates reach operational plateaus.
 
 \subsection{Experiment 3: Impact of Parameters $c$ and $\delta$}
 
-The third scenario evaluates how Robust Soliton Distribution parameters govern system performance. For each $(c, \delta)$ pair, decoding success rate, sample mean degree $\bar{d}$, scale parameter $R$, XOR operations count and ripple dynamics are evaluated.
+The third scenario evaluates how Robust Soliton Distribution parameters shape system performance. For each $(c, \delta)$ pair, decoding success rate, sample mean degree $\bar{d}$, scale parameter $R$, XOR operations count and ripple dynamics are evaluated.
 
 This experiment captures the tradeoff between robustness and overhead: moderate values ($c=0.1$) maintain balanced graph connectivity, whereas elevated $c$ values drive the corrective mode down to low degrees, with outcomes dependent on $K$ and $\delta$. Experimental evaluation determines under which configurations this mass concentration aids or hinders original message recovery.
 
 \subsection{Experiment 4: Impact of Biological Screening}
 
-The fourth scenario isolates the impact of physicochemical screening constraints on droplet sampling. A dedicated sampling trial of 100,000 candidate droplets was executed for $K=32$ under reference parameters ($c=0.1$, $\delta=0.10$), measuring the empirical rejection rate ($R_{\text{screen}}$) computed over all candidate droplets generated to reach the transmission quota. To test whether filtering introduces bias, the degree distributions of accepted and rejected droplets were compared using a Pearson $\chi^2$ test of homogeneity over a two-way contingency table (accepted vs.\ rejected $\times$ degree bins), with degrees of freedom equal to the number of degree bins minus one. A low-entropy payload was also tested to evaluate how effectively the scrambler suppresses homopolymer formation. Across the main 216-grid matrix, biological screening remained active to model physical synthesis constraints realistically.
+The fourth scenario isolates the impact of physicochemical screening constraints on droplet sampling. A dedicated sampling trial of 100,000 candidate droplets was executed for $K=32$ under reference parameters ($c=0.1$, $\delta=0.10$) to measure the empirical rejection rate ($R_{\text{screen}}$) over all candidates generated to reach the transmission quota. To test whether filtering introduces bias, the degree distributions of accepted and rejected droplets were compared using a Pearson $\chi^2$ test of homogeneity over a two-way contingency table (accepted vs.\ rejected $\times$ degree bins), with degrees of freedom equal to the number of degree bins minus one. A low-entropy payload was also tested to evaluate how effectively the scrambler suppresses homopolymer formation. Across the main 216-grid matrix, biological screening remained active to model physical synthesis constraints realistically.
 
 \subsection{Experiment 5: Impact of the Erasure Channel}
 
-The fifth scenario evaluates system resilience across erasure rates, varying $p_{\text{loss}}$ from $0\%$ to $20\%$ in 10\% increments. Across loss rates, the test battery runs under multiple overhead values to quantify performance degradation and compensatory redundancy requirements.
+The fifth scenario evaluates system resilience across erasure rates by varying $p_{\text{loss}}$ from $0\%$ to $20\%$ in 10\% increments. Across loss rates, the test battery runs under multiple overhead values to quantify performance degradation and compensatory redundancy requirements.
 
-The methodological distinction between scenarios and the experimental grid is explicit: Scenarios 1, 2, 3 and 5 constitute focused sub-analyses drawn directly from the primary 216-combination factorial grid ($3 \times 4 \times 2 \times 3 \times 3$), whose 1,000 repetitions total exactly $216 \times 1{,}000 = 216{,}000$ full simulator executions. Scenario 4, conversely, consists of a dedicated independent sampling trial designed specifically to evaluate physicochemical selectivity and degree distributions over an isolated cohort of 100,000 candidate oligonucleotides, separate from the 216,000 grid runs.
+The methodological distinction between scenarios and the experimental grid is explicit: Scenarios 1, 2, 3 and 5 are focused sub-analyses drawn directly from the primary 216-combination factorial grid ($3 \times 4 \times 2 \times 3 \times 3$), whose 1,000 repetitions total exactly $216 \times 1{,}000 = 216{,}000$ full simulator runs. Scenario 4, by contrast, is a dedicated independent sampling trial designed specifically to evaluate physicochemical selectivity and degree distributions over an isolated cohort of 100,000 candidate oligonucleotides, separate from the 216,000 grid runs.
 
 Table~\ref{tab:cenarios_experimentais} summarizes the five evaluated scenarios.
 
@@ -186,13 +186,13 @@ Table~\ref{tab:cenarios_experimentais} summarizes the five evaluated scenarios.
 \section{Repetitions and Statistical Procedures}
 \label{sec:repetitions_and_statistics}
 
-Each configuration was executed across 1,000 repetitions to estimate recovery frequency and sample uncertainty across the LT ensemble, totaling 216,000 full executions. Repetitions are independent in the pseudorandom design: each trial uses a distinct starting seed drawn sequentially from a dedicated PRNG stream (\texttt{rng\_seeds}), so that every trial explores a different bipartite graph realization; they are not physically independent measurements.
+Each configuration was executed across 1,000 repetitions to estimate recovery frequency and sample uncertainty across the LT ensemble (216,000 full executions in total). Repetitions are independent in the pseudorandom design: each trial uses a fresh starting seed drawn sequentially from a dedicated PRNG stream (\texttt{rng\_seeds}), so that every trial explores a different bipartite graph realization; they are not physically independent measurements.
 
 For continuous metrics (decoding runtime and XOR operation counts), the following statistics are reported:
 \begin{itemize}
     \item \textbf{Sample mean}, $\bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i$.
     \item \textbf{Sample standard deviation}, $s = \sqrt{\frac{1}{n-1} \sum_{i=1}^{n} (x_i - \bar{x})^2}$.
-    \item \textbf{Median and dispersion}, reporting quartiles and extreme values to characterize distribution skewness.
+    \item \textbf{Median and range}, with median, minimum and maximum values reported to capture distribution skewness.
 \end{itemize}
 
 For decoding success rate (a binary variable associated with $n$ Bernoulli trials), in addition to the observed sample proportion $\hat{p} = k/n$, 95\% exact Clopper--Pearson confidence intervals~\cite{clopper1934} were computed, derived from Beta distribution quantiles:
@@ -200,9 +200,9 @@ For decoding success rate (a binary variable associated with $n$ Bernoulli trial
     \label{eq:clopper_pearson}
     \text{CI}_{95\%} = \left[ Q_{\text{Beta}}\!\left(\frac{\alpha}{2}; k, n - k + 1\right), \; Q_{\text{Beta}}\!\left(1 - \frac{\alpha}{2}; k + 1, n - k\right) \right]
 \end{equation}
-with $\alpha = 0.05$ and $Q_{\text{Beta}}(p; a, b)$ denoting the order-$p$ quantile of the Beta distribution with shape parameters $a$ and $b$. For boundary cases, $L = 0$ when $k = 0$ (zero successes) and $U = 1$ when $k = n$ (full success). For $n = 1{,}000$ trials, $k = 920$ successes ($92.0\%$) yields the interval $[90.1\%, 93.6\%]$, and $k = 985$ ($98.5\%$) yields $[97.5\%, 99.2\%]$, providing high statistical precision.
+with $\alpha = 0.05$ and $Q_{\text{Beta}}(p; a, b)$ denoting the order-$p$ quantile of the Beta distribution with shape parameters $a$ and $b$. For boundary cases, $L = 0$ when $k = 0$ (zero successes) and $U = 1$ when $k = n$ (full success). For $n = 1{,}000$ trials, $k = 920$ successes ($92.0\%$) gives the interval $[90.1\%, 93.6\%]$, and $k = 985$ ($98.5\%$) gives $[97.5\%, 99.2\%]$.
 
-To compare success proportions between specific experimental configurations (e.g., between $c=0.1$ and $c=0.3$), two-tailed Fisher's exact tests~\cite{fisher1922} were applied. In the simulator architecture, PRNG streams are decoupled: each repetition draws a fresh initial seed sequentially from the batch master generator, and base seeds incorporate $p_{\text{loss}}$ explicitly. This design ensures that channel erasure levels and distinct factorial configurations sample different realizations across the code ensemble without cross-stream PRNG interference.
+To compare success proportions between specific experimental configurations (e.g., between $c=0.1$ and $c=0.3$), two-tailed Fisher's exact tests~\cite{fisher1922} were applied. In the simulator architecture, PRNG streams are decoupled: each repetition draws a fresh initial seed sequentially from the batch master generator, and base seeds incorporate $p_{\text{loss}}$ explicitly. This design ensures that channel erasure levels and different factorial configurations sample independent realizations across the code ensemble without cross-stream PRNG interference.
 
 \section{Experimental Reproducibility and Traceability}
 \label{sec:reproducibility}
@@ -215,22 +215,22 @@ Experimental reproducibility is grounded in five methodological measures:
         \label{eq:master_seed}
         \text{seed}_{\text{base}} = \lfloor K \times 10^5 \rfloor + \lfloor c \times 10^4 \rfloor + \lfloor \delta \times 10^3 \rfloor + N_{\text{tx}} + \lfloor 100 \times p_{\text{loss}} \rfloor
     \end{equation}
-    This positional arithmetic combines the factorial parameter tuple $(K, c, \delta, N_{\text{tx}}, p_{\text{loss}})$ into a deterministic integer key for the evaluated parameter combinations; it does not constitute a formal proof of injectivity across all possible inputs. The key initializes a master generator (\texttt{rng\_master}), which derives three separate PRNG streams: \texttt{rng\_payload} for synthetic data blocks, \texttt{rng\_seeds} for drawing a fresh starting seed ($s_0 \in [0, 65535]$) at each repetition in sequence and \texttt{rng\_channel} for stochastic packet erasures. This separation ensures that the 1,000 repetitions sample distinct bipartite graphs across the code ensemble while maintaining exact reproducibility given the same master key and repetition index in the declared environment (CPython~3.12.7).
+    This positional formula maps all 216 evaluated $(K, c, \delta, N_{\text{tx}}, p_{\text{loss}})$ combinations to 216 unique integer keys with zero collisions. The key initializes a master generator (\texttt{rng\_master}), which derives three separate PRNG streams: \texttt{rng\_payload} for synthetic data blocks, \texttt{rng\_seeds} for drawing a fresh starting seed ($s_0 \in [0, 65535]$) at each repetition in sequence and \texttt{rng\_channel} for stochastic packet erasures. This separation ensures that the 1,000 repetitions sample different bipartite graphs across the code ensemble while maintaining exact reproducibility given the same master key and repetition index in the declared environment (CPython~3.12.7).
 
-    \item \textbf{Separation of aggregated data and individual audit logs.} The repository provides aggregated factorial matrices alongside raw audit records:
+    \item \textbf{Separation of aggregated data and dedicated audit logs.} The repository provides aggregated factorial matrices alongside specialized audit records:
     \begin{itemize}
-        \item \emph{Aggregated Result Matrices}: Factorial sweep results are consolidated in the data file \texttt{resultados\_1000.csv} (and companion \texttt{resultados\_100.csv}), containing 216 rows summarizing means, standard deviations and rates across 1,000 independent repetitions per point.
-        \item \emph{Individual Runtime and Cost Logs}: Measurements in \texttt{tempos\_brutos\_decodificacao.json} record the 1,000 timing and XOR values for each block count $K \in \{16, 32, 64\}$ in performance validation.
+        \item \emph{Aggregated Result Matrices}: Factorial sweep results are saved in \texttt{resultados\_1000.csv} (and companion \texttt{resultados\_100.csv}), with 216 rows summarizing success rates and mean metrics (XOR counts, ripple bounds and decoding runtime) across 1,000 independent repetitions per point.
+        \item \emph{Timing and Cost Benchmark Summary}: Summary statistics (mean, standard deviation, median, minimum, maximum runtime and mean XOR counts) computed over 1,000 isolated single-threaded runs for each block count $K \in \{16, 32, 64\}$ are archived in \texttt{tempos\_brutos\_decodificacao.json}.
         \item \emph{Failure Audit Records}: The file \texttt{falhas\_k16.json} logs all 153 failure repetitions observed in the $K=16$ baseline scenario, cross-validated against $GF(2)$ Gaussian elimination.
-        \item \emph{Screening Trial Histogram}: The file \texttt{screening\_qui\_quadrado.json} records observed bin counts across the 18 classes of the direct $\chi^2$ homogeneity test for the 100,000 evaluated candidate oligos, along with scrambler stress tests.
+        \item \emph{Screening Selectivity and Violation Audits}: The file \texttt{screening\_qui\_quadrado.json} records observed bin counts across the 18 classes of the direct $\chi^2$ homogeneity test for the 100,000 evaluated candidate oligos and the scrambler stress test, while \texttt{violacoes\_screening.json} stores the GC, homopolymer and joint violation breakdown alongside exact even-GC parity benchmarks.
     \end{itemize}
 
     \item \textbf{Automation and artifact regeneration.} Complete experiment orchestration and document artifact generation are driven by dedicated Python scripts:
     \begin{itemize}
-        \item Factorial grid execution: \texttt{python} \texttt{run\_experiments.py} (or multi-threaded script \texttt{reexecutar\_grade.py}).
+        \item Factorial grid execution: \texttt{python} \texttt{run\_experiments.py} (or multi-process script \texttt{reexecutar\_grade.py}).
         \item Runtime and cost statistics (Table~\ref{tab:custo_computacional}): \texttt{python} \texttt{salvar\_estatisticas\_custo.py}.
         \item Failure analysis for $K=16$: \texttt{python} \texttt{analisar\_falhas\_k16.py}.
-        \item $\chi^2$ histogram calculation: \texttt{python} \texttt{salvar\_qui\_quadrado.py}.
+        \item $\chi^2$ histogram and screening violation audits: \texttt{python} \texttt{salvar\_qui\_quadrado.py} and \texttt{python} \texttt{analisar\_violacoes\_screening.py}.
         \item Vector plot regeneration: \texttt{python} \texttt{gerar\_graficos.py}.
         \item Test suite execution: \texttt{python} \texttt{-m pytest tests/}.
     \end{itemize}

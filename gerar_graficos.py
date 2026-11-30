@@ -196,7 +196,7 @@ for k, ax, titulo in [('32', ax1, '(a) $K = 32$'), ('64', ax2, '(b) $K = 64$')]:
     ax.grid(True, linestyle=':', alpha=0.6)
 
 ax1.set_ylabel('Success Rate (%)')
-ax1.legend(loc='lower left', frameon=True)
+ax1.legend(loc='center right', bbox_to_anchor=(0.98, 0.48), frameon=True)
 
 # Internal suptitle removed to avoid repeating external LaTeX caption
 fig.savefig(os.path.join(output_dir, 'grafico_resiliencia.pdf'))

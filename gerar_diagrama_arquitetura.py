@@ -88,7 +88,7 @@ draw_box(
         '• Digital payload (UTF-8/bytes)',
         '• Segmentation into K blocks',
         '• Fixed length of L bytes',
-        '• Zero-padding on final block',
+        '• Deterministic padding on final block',
         '• Store original length metadata'
     ],
     bg_col=colors['bg_prep'], border_col=colors['border_prep'], title_col=colors['title_prep']
@@ -140,9 +140,9 @@ draw_box(
 # 5. Erasure Channel (Col 3, Middle)
 draw_box(
     ax, x=76, y=37, w=22, h=22,
-    title='5. Packet Erasure Channel (BEC)', subtitle='channel.py',
+    title='5. Erasure Channel (PEC)', subtitle='channel.py',
     items=[
-        '• Packet BEC abstraction',
+        '• Memoryless PEC abstraction',
         '• Bernoulli i.i.d. loss (p_loss)',
         '• Dedicated independent PRNG',
         '• N_rx ~ Binomial(N_tx, 1 - p_loss)',

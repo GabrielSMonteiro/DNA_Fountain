@@ -37,7 +37,7 @@ print('\nExperimentos concluídos! Gerando gráficos em HTML...')
 # Lendo CSV com módulo built-in
 linhas = []
 with open('resultados_100.csv', 'r', encoding='utf-8-sig') as f:
-    leitor = csv.DictReader(f, delimiter=';')
+    leitor = csv.DictReader(f, delimiter=',')
     for linha in leitor:
         linhas.append(linha)
 

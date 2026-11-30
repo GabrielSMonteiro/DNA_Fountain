@@ -206,7 +206,7 @@ def test_somatoria_drs_salvaguarda_m_menor_1():
     config = DNAFountainConfig()
     casos = [
         (16, 0.8, 0.10),  # R ~ 16.24 > 16 -> m_raw = 0 -> m = 1
-        (16, 0.8, 0.01),  # R ~ 22.75 > 16 -> m_raw = 0 -> m = 1
+        (16, 0.8, 0.01),  # R ~ 23.61 > 16 -> m_raw = 0 -> m = 1
         (32, 0.8, 0.01),  # R ~ 36.52 > 32 -> m_raw = 0 -> m = 1
         (32, 0.5, 0.10),  # R ~ 16.32 > 16 -> m = 1
     ]

@@ -49,9 +49,33 @@ def analisar_violacoes(n_samples: int = 100000, seed_rng: int = 42):
         if gc_fail and homo_fail: u_both += 1
         if gc_fail or homo_fail: u_total += 1
 
-    # Cálculo analítico exato para homopolímero e GC binomial
+    # Cálculo analítico exato para GC binomial irrestrito e sob paridade GC par (CRC-8 0x07)
     p_gc_in_analitico = sum(math.comb(28, k) * (0.5**28) for k in range(12, 17))
     p_gc_viol_analitico = 1.0 - p_gc_in_analitico
+    p_gc_in_even = sum(math.comb(28, k) * (0.5**28) for k in (12, 14, 16)) / 0.5
+    p_gc_viol_even_analitico = 1.0 - p_gc_in_even
+
+    # Programação dinâmica exata sob paridade GC par e homopolímero <= 3
+    dp = {}
+    for b in range(4):
+        gc = 1 if b in (1, 2) else 0
+        dp[(b, 1, gc)] = 1
+    for _ in range(2, 29):
+        next_dp = {}
+        for (b, run, gc), count in dp.items():
+            for nb in range(4):
+                ngc = gc + (1 if nb in (1, 2) else 0)
+                if nb == b:
+                    if run < 3:
+                        key = (nb, run + 1, ngc)
+                        next_dp[key] = next_dp.get(key, 0) + count
+                else:
+                    key = (nb, 1, ngc)
+                    next_dp[key] = next_dp.get(key, 0) + count
+        dp = next_dp
+    p_rej_even_dp = 1.0 - (
+        sum(cnt for (b, run, gc), cnt in dp.items() if gc in (12, 14, 16)) / ((4**28) // 2)
+    )
 
     # -------------------------------------------------------------
     # 2. Candidatos Enquadrados do DNA Fountain (Framed Droplets)
@@ -100,12 +124,18 @@ def analisar_violacoes(n_samples: int = 100000, seed_rng: int = 42):
             "taxa_homopolimero_percentual": round(100.0 * f_homo / n_samples, 2),
             "violacoes_conjuntas": f_both,
             "taxa_conjunta_percentual": round(100.0 * f_both / n_samples, 2),
+            "analitico_gc_violacao_paridade_par_percentual": round(100.0 * p_gc_viol_even_analitico, 2),
+            "analitico_rejeicao_total_paridade_par_percentual": round(100.0 * p_rej_even_dp, 2),
         },
         "conclusao_secao_6_2": (
-            f"O enquadramento com CRC-8 contrai a variância do teor GC ao longo do filamento, "
-            f"reduzindo as violações de GC de {u_gc/n_samples*100:.1f}% para {f_gc/n_samples*100:.1f}%, "
-            f"enquanto as violações de homopolímeros permanecem estáveis em ~{f_homo/n_samples*100:.1f}%. "
-            f"A taxa global de descarte cai de {u_total/n_samples*100:.1f}% para {f_total/n_samples*100:.2f}%."
+            f"Como o polinômio CRC-8 0x07 (x^8 + x^2 + x + 1) é divisível por (x + 1), toda palavra-código "
+            f"enquadrada de 56 bits tem paridade total par. No mapeamento 00->A, 01->C, 10->G, 11->T, a paridade "
+            f"da contagem GC coincide com a paridade de bits, restringindo 100% dos 28-meros a contagens GC pares. "
+            f"Como a janela [40%, 60%] de 28 bases contém 3 inteiros pares (12, 14, 16) e apenas 2 ímpares (13, 15), "
+            f"esse alinhamento discreto de paridade reduz as violações de GC de {u_gc/n_samples*100:.1f}% "
+            f"(analítico {p_gc_viol_analitico*100:.2f}%) para {f_gc/n_samples*100:.1f}% "
+            f"(analítico par {p_gc_viol_even_analitico*100:.2f}%), e a rejeição global de "
+            f"{u_total/n_samples*100:.1f}% para {f_total/n_samples*100:.2f}% (analítico par {p_rej_even_dp*100:.2f}%)."
         )
     }
 
